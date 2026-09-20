@@ -16,7 +16,6 @@ from app.models.db_models import Scan
 
 _FONTS_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
-# Register font if present; gracefully fall back to Helvetica
 try:
     pdfmetrics.registerFont(TTFont("DejaVuSans", str(_FONTS_DIR / "DejaVuSans.ttf")))
     pdfmetrics.registerFont(TTFont("DejaVuSans-Bold", str(_FONTS_DIR / "DejaVuSans-Bold.ttf")))
@@ -208,7 +207,10 @@ def generate_notice_pdf(scan: Scan, rules_config: dict) -> str:
                 story.append(Paragraph(f"{i}. {r.rule_label}", section_style))
                 detail = r.detail or rule_def.get("hint") or "Not found on the label as photographed."
                 legal_section = rule_def.get("legal_section", "—")
-                penalty_text = rule_def.get("penalty_text", "See the Legal Metrology Act, 2009 for applicable penalties.")
+                penalty_text = rule_def.get(
+                    "penalty_text",
+                    "Section 36(1) of the Act: fine up to ₹25,000 (1st offence), up to ₹50,000 (2nd offence), and up to ₹1,00,000 or 1 year imprisonment for subsequent offences. Residual rule violations punishable under Rule 32 (fine of ₹5,000)."
+                )
                 story.append(Paragraph(f"<b>Finding:</b> {detail}", body_style))
                 story.append(Paragraph(f"<b>Legal basis:</b> {legal_section}", body_style))
                 story.append(Paragraph(f"<b>Penalty (indicative):</b> {penalty_text}", body_style))
@@ -244,10 +246,9 @@ def generate_notice_pdf(scan: Scan, rules_config: dict) -> str:
     story.append(Spacer(1, 6 * mm))
     story.append(Paragraph(
         "DISCLAIMER: The legal citations and penalty figures above are indicative, compiled "
-        "from publicly available summaries of the Legal Metrology Act 2009, the Packaged "
-        "Commodities Rules 2011, and related food-labelling regulations, for decision-support "
-        "and demonstration purposes. They are NOT a substitute for verification against the "
-        "current, authoritative statutory text by a qualified legal/enforcement officer.",
+        "from the Legal Metrology Act 2009, the Packaged Commodities Rules 2011, and related "
+        "regulations for decision-support and demonstration purposes. They are NOT a substitute "
+        "for verification against the authoritative statutory text by a qualified legal/enforcement officer.",
         disclaimer_style,
     ))
 
