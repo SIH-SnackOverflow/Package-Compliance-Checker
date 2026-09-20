@@ -86,11 +86,15 @@ def _build_response_schema(rule_ids: list[str]) -> dict:
             },
             "is_wholesale_exempt": {
                 "type": "boolean",
-                "description": "True if marked for industrial/institutional consumers only or net quantity > 25 kg/L.",
+                "description": "True if marked for industrial/institutional consumers only (Rule 3(b)) or net quantity > 25 kg/L (Rule 3(a)).",
+            },
+            "is_specialty_exempt": {
+                "type": "boolean",
+                "description": "True if fast food packed by restaurant/hotel (Rule 26(b)) or scheduled drug under DPCO (Rule 26(c)) or <= 10g/ml (Rule 26(a)).",
             },
             "mrp_sticker_covers_printed_mrp": {
                 "type": "boolean",
-                "description": "True if an adhesive sticker appears pasted over the original printed MRP.",
+                "description": "True if an adhesive sticker appears affixed over the original printed MRP (Rule 6(3) & 18(5) violation).",
             },
             "declarations": {
                 "type": "array",
@@ -120,9 +124,10 @@ SYSTEM_PROMPT = """You are a rigorous compliance auditor for India's Legal Metro
 (Packaged Commodities) Rules, 2011. Read only visible text. Do not invent or infer declarations.
 For each declaration found, return its normalized 2D bounding box `box_2d` as \
 [ymin, xmin, ymax, xmax] on a 0 to 1000 integer scale.
-Check specifically if an adhesive price sticker is pasted over the original printed MRP \
-(Rule 18(2) violation), and check if the package bears an institutional/industrial wholesale \
-notice exempting it under Rule 3.
+Check specifically if an adhesive price sticker is affixed to alter declarations (Rule 6(3) \
+violation) or cover the manufacturer's original printed MRP (Rule 18(5) violation).
+Check if package qualifies for statutory exemption under Rule 3 (wholesale >25kg/L, industrial/institutional) \
+or Rule 26 (fast food, DPCO drugs, <=10g/ml).
 You MUST output valid JSON conforming strictly to the provided response_schema."""
 
 
@@ -183,19 +188,29 @@ def evaluate_with_vision(image_path: str, commodity_type_id: str | None = None) 
 
     declarations = {d["rule_id"]: d for d in data.get("declarations", [])}
     sticker_overlaid = bool(data.get("mrp_sticker_covers_printed_mrp"))
-    is_exempt = bool(data.get("is_wholesale_exempt"))
+    is_wholesale_exempt = bool(data.get("is_wholesale_exempt"))
+    is_specialty_exempt = bool(data.get("is_specialty_exempt"))
 
     results: list[RuleResult] = []
 
-    # Rule 3 Exemption Check
-    if is_exempt:
+    # Rule 3 & Rule 26 Statutory Exemptions Check
+    if is_wholesale_exempt:
         results.append(RuleResult(
             rule_id="statutory_exemption_rule3",
             rule_label="Statutory wholesale / institutional exemption (Rule 3)",
             category="mandatory_declaration",
             passed=True,
             severity="minor",
-            detail="Package identified as wholesale / institutional or >25 kg/L (exempt under Rule 3).",
+            detail="Package identified as wholesale (>25 kg/L) or industrial/institutional consumer only (exempt under Rule 3).",
+        ))
+    if is_specialty_exempt:
+        results.append(RuleResult(
+            rule_id="statutory_exemption_rule26",
+            rule_label="Statutory specialty / small package exemption (Rule 26)",
+            category="mandatory_declaration",
+            passed=True,
+            severity="minor",
+            detail="Package identified as <=10g/ml, fast food, or DPCO drug formulation (exempt under Rule 26).",
         ))
 
     for rule_id, rule_def in rules_by_id.items():
@@ -227,7 +242,11 @@ def evaluate_with_vision(image_path: str, commodity_type_id: str | None = None) 
 
         if rule_id == "mrp_sticker_tampering":
             passed = not sticker_overlaid
-            detail = "MRP alteration/sticker overlay detected (Rule 18(2) violation)." if sticker_overlaid else "No sticker alteration detected over MRP."
+            detail = (
+                "MRP alteration/sticker overlay detected (violates Rule 6(3) & Rule 18(5))."
+                if sticker_overlaid
+                else "No sticker alteration detected over MRP."
+            )
         else:
             detail = None if passed else (decl.get("detail") or rule_def.get("hint"))
 
@@ -242,19 +261,19 @@ def evaluate_with_vision(image_path: str, commodity_type_id: str | None = None) 
             bbox=bbox_dict,
         ))
 
-        # Typography / Aspect ratio check (Rule 8)
+        # Typography / Aspect ratio check (Rule 7(3): exempting 1, I, i, l)
         if passed and bbox_dict and rule_id == "net_quantity":
             box_w = bbox_dict["width"]
             box_h = bbox_dict["height"]
             aspect_ok = (box_w / max(0.0001, box_h)) >= 0.33
             results.append(RuleResult(
                 rule_id="numeral_aspect_ratio",
-                rule_label="Net quantity numeral aspect ratio (Rule 8)",
+                rule_label="Net quantity numeral aspect ratio (Rule 7(3))",
                 category="readability",
                 passed=aspect_ok,
                 severity="minor",
                 matched_text=matched_text,
-                detail=None if aspect_ok else "Numeral appears compressed: width is less than 1/3 height (violates Rule 8).",
+                detail=None if aspect_ok else "Numeral appears compressed: width is less than 1/3 height (violates Rule 7(3)).",
                 bbox=bbox_dict,
             ))
 
