@@ -2,12 +2,14 @@
 Post-hoc value validation, run AFTER either compliance engine (OCR/regex or
 vision) has already produced its pass/fail RuleResult list.
 
-Integrates:
+Statutory Alignment:
 - Standard pack sizes under Schedule II.
-- MRP numeric sanity & Rule 18(2) sticker overlay check.
-- Logical order and relative duration check for Mfg/Best-Before dates.
-- Sub-threshold unit usage & misleading quantity qualifiers.
-- Comprehensive 35+ FSSAI prohibited ingredients screen.
+- Rule 11(4) Third Schedule protection for 'when packed' on soaps, lotions, creams, camphor.
+- Rule 12(6) prohibition of misleading qualifiers ('approx', 'about', 'minimum').
+- Rule 13(2) & 13(3) sub-threshold unit requirements (<1kg in g, <1L in ml).
+- Rule 13(4) 2nd Proviso prohibition of dozen, score, and gross.
+- Rule 6(3) & 18(5) sticker overlay / MRP tampering check.
+- Comprehensive 35+ FSSAI prohibited food ingredients screen.
 """
 import re
 from datetime import date, datetime, timedelta
@@ -33,10 +35,19 @@ _RELATIVE_DURATION_RE = re.compile(
     r"(?i)\b(\d+)\s*(day|days|week|weeks|month|months|year|years)\s*(?:from|after)\b"
 )
 
-MISLEADING_QUALIFIERS_RE = re.compile(
-    r"\b(?:minimum|not\s+less\s+than|average|about|approximately|when\s+packed|net\s+weight\s+when\s+packed)\b",
+# Rule 12(6): Misleading qualifiers strictly barred on all commodities
+MISLEADING_QUALIFIERS_STRICT_RE = re.compile(
+    r"\b(?:minimum|not\s+less\s+than|average|about|approximately|approx\.?)\b",
     re.I,
 )
+
+# Rule 11(4): "when packed" is ONLY permissible for Third Schedule commodities
+WHEN_PACKED_RE = re.compile(r"\b(?:when\s+packed|net\s+weight\s+when\s+packed)\b", re.I)
+
+THIRD_SCHEDULE_COMMODITIES = {
+    "soap", "soaps", "toilet soap", "laundry soap", "bar soap",
+    "lotion", "lotions", "cream", "creams", "camphor", "shaving cream", "toothpaste"
+}
 
 
 def _normalize(value: float, unit: str) -> tuple[float, str] | None:
@@ -118,7 +129,7 @@ def _add_duration(base: date, amount: int, unit: str) -> date:
     return base
 
 
-# --- Comprehensive Banned & Restricted Substances (FSSAI / FSS Act 2006) ---
+# --- Comprehensive 35+ Banned Substances (FSSAI / FSS Act 2006) ---
 
 INDIA_BANNED_FOOD_INGREDIENTS: list[tuple[str, str]] = [
     ("potassium bromate", "Potassium Bromate — banned as a flour treatment agent (FSSAI 2016 notification)"),
@@ -343,7 +354,7 @@ def apply_value_checks(
     commodity_type = get_commodity_type(rules_config, commodity_type_id)
     extra: list[RuleResult] = []
 
-    # 1. Standard Size Check
+    # 1. Standard Size Check (Schedule II)
     net_qty = by_id.get("net_quantity")
     if net_qty and net_qty.passed and net_qty.matched_text:
         parsed = parse_quantity(net_qty.matched_text)
@@ -360,45 +371,75 @@ def apply_value_checks(
                 detail=None if ok else msg,
             ))
 
-            # 2. Sub-threshold Unit Usage (< 1 kg expressed in kg)
+            # 2. Rule 13(2) & 13(3): Sub-threshold Unit Usage (< 1 kg in kg, < 1 L in L)
             wrong_subthreshold = (u == "kg" and val < 1.0) or (u == "l" and val < 1.0) or (u == "m" and val < 1.0)
             if wrong_subthreshold:
                 extra.append(RuleResult(
                     rule_id="net_quantity__subthreshold",
-                    rule_label="Net quantity — sub-threshold unit usage",
+                    rule_label="Net quantity — sub-threshold unit usage (Rule 13(2))",
                     category="value_validation",
                     passed=False,
                     severity="major",
                     matched_text=net_qty.matched_text,
-                    detail="Sub-threshold quantity expressed in larger unit (< 1 kg/L/m must use g/ml/cm under Rule 13).",
+                    detail="Sub-threshold quantity expressed in larger unit (< 1 kg/L/m must use g/ml/cm under Rule 13(2)).",
                 ))
 
-            # 3. Prohibited Count Units (dozen, gross, score)
+            # 3. Rule 13(4) Second Proviso: Prohibited Count Units (dozen, gross, score)
             if u in {"dozen", "gross", "score"}:
                 extra.append(RuleResult(
                     rule_id="net_quantity__prohibited_unit",
-                    rule_label="Net quantity — prohibited count unit",
+                    rule_label="Net quantity — prohibited count unit (Rule 13(4))",
                     category="value_validation",
                     passed=False,
                     severity="major",
                     matched_text=net_qty.matched_text,
-                    detail=f"Prohibited non-standard count unit '{u}' used. Must use metric units or integer count (pieces/units).",
+                    detail=f"Prohibited non-standard count unit '{u}' used. Rule 13(4) second proviso explicitly bars dozen, score, and gross.",
                 ))
 
-    # 4. Misleading Modifiers ("approx", "when packed", etc.)
-    modifier_match = MISLEADING_QUALIFIERS_RE.search(full_text or "")
-    if modifier_match:
+    # 4. Misleading Modifiers Check (Rule 12(6) & Rule 11(4) Third Schedule protection)
+    # Check strict misleading qualifiers: approx, about, minimum, average (Rule 12(6))
+    strict_match = MISLEADING_QUALIFIERS_STRICT_RE.search(full_text or "")
+    if strict_match:
         extra.append(RuleResult(
             rule_id="misleading_quantity_modifier",
-            rule_label="Net quantity — misleading modifier check",
+            rule_label="Net quantity — misleading modifier check (Rule 12(6))",
             category="value_validation",
             passed=False,
             severity="major",
-            matched_text=modifier_match.group(0),
-            detail=f"Misleading modifier '{modifier_match.group(0)}' detected in quantity declaration (prohibited under Rule 12).",
+            matched_text=strict_match.group(0),
+            detail=f"Misleading qualifier '{strict_match.group(0)}' detected in quantity declaration (strictly prohibited under Rule 12(6)).",
         ))
 
-    # 5. MRP Sanity
+    # Check "when packed": Permitted ONLY for Third Schedule goods (soaps, lotions, creams, camphor) under Rule 11(4)
+    when_packed_match = WHEN_PACKED_RE.search(full_text or "")
+    if when_packed_match:
+        is_third_schedule = False
+        text_lower = (full_text or "").lower()
+        if commodity_type_id == "cosmetics" or any(item in text_lower for item in THIRD_SCHEDULE_COMMODITIES):
+            is_third_schedule = True
+
+        if is_third_schedule:
+            extra.append(RuleResult(
+                rule_id="when_packed_qualification",
+                rule_label="Net quantity — 'when packed' qualification (Rule 11(4))",
+                category="value_validation",
+                passed=True,
+                severity="minor",
+                matched_text=when_packed_match.group(0),
+                detail="Commodity qualifies under Third Schedule (soaps/lotions/creams/camphor) where 'when packed' is legally permissible under Rule 11(4).",
+            ))
+        else:
+            extra.append(RuleResult(
+                rule_id="when_packed_qualification",
+                rule_label="Net quantity — 'when packed' qualification (Rule 11(4))",
+                category="value_validation",
+                passed=False,
+                severity="major",
+                matched_text=when_packed_match.group(0),
+                detail="Phrase 'when packed' detected on a commodity not listed under the Third Schedule (violates Rule 11(4) read with Rule 12(6)).",
+            ))
+
+    # 5. MRP Sanity Check
     mrp = by_id.get("mrp")
     if mrp and mrp.passed and mrp.matched_text:
         price = parse_price(mrp.matched_text)
@@ -431,7 +472,7 @@ def apply_value_checks(
             detail=" ".join(issues) if issues else None,
         ))
 
-    # 7. Food-Specific Safety Screens
+    # 7. Food-Specific Safety Screens (FSSAI)
     commodity_group = commodity_type.get("group") if commodity_type else None
     if full_text and (commodity_group == "food" or not commodity_group):
         ingredients_text = _ingredients_region(full_text)
@@ -457,7 +498,6 @@ def apply_value_checks(
             detail=additive_msg,
         ))
 
-        # 35+ Banned Substances Screen
         banned_found = check_banned_substances(full_text, commodity_type_id)
         if banned_found:
             for substance, note in banned_found:
