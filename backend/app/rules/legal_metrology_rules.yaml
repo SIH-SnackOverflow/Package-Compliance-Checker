@@ -1,10 +1,9 @@
 # Configurable rule set for the Legal Metrology (Packaged Commodities)
-# Rules, 2011 — specifically the mandatory declarations required under
-# Rule 6 on every pre-packaged commodity, plus the FSS (Packaging and
-# Labelling) Regulations, 2011 for food items specifically.
+# Rules, 2011 (PCR 2011) — incorporating G.S.R. 629(E) (2017), G.S.R. 779(E) (2021),
+# and G.S.R. 226(E) (2022) amendments.
 
-version: "1.3"
-source: "Legal Metrology (Packaged Commodities) Rules, 2011 — Rule 6, 8, 12, 13, 18(2); Legal Metrology Act, 2009; FSS (Packaging and Labelling) Regulations, 2011; FSS (Labelling and Display) Regulations, 2020"
+version: "1.5"
+source: "Legal Metrology Act, 2009; Legal Metrology (Packaged Commodities) Rules, 2011; FSSAI Regulations"
 
 scoring:
   severity_weights:
@@ -123,9 +122,9 @@ commodity_types:
       - {value: 5, unit: kg}
       - {value: 10, unit: kg}
 
-  - id: other_food
-    label: "Other Food Item"
-    group: food
+  - id: cosmetics
+    label: "Cosmetics & Personal Care (Third Schedule Goods)"
+    group: cosmetics
     standard_sizes: []
 
   - id: cement
@@ -146,11 +145,6 @@ commodity_types:
     group: industrial
     range: {min: {value: 50, unit: ml}, max: {value: 5, unit: l}}
 
-  - id: cosmetics
-    label: "Cosmetics & Personal Care"
-    group: cosmetics
-    standard_sizes: []
-
   - id: electronics
     label: "Electronics & Appliances"
     group: electronics
@@ -159,6 +153,11 @@ commodity_types:
   - id: textile
     label: "Textile & Apparel"
     group: textile
+    standard_sizes: []
+
+  - id: other_food
+    label: "Other Food Item"
+    group: food
     standard_sizes: []
 
   - id: other
@@ -177,9 +176,9 @@ rules:
       - '(?i)\bmarketed\s+by\b'
       - '(?i)\bpack(?:ed|er)\b'
       - '(?i)\bimport(?:ed|er)\b'
-    hint: "Look for 'Manufactured by', 'Marketed by', 'Packed by' or 'Imported by' followed by name and complete postal address."
+    hint: "Rule 6(1)(a): Must display name and complete postal address of the manufacturer, packer, or importer."
     legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(a)"
-    penalty_text: "Contravention of Section 18 declaration requirement is punishable under Section 36(1): fine up to ₹25,000 for first offence, up to ₹50,000 for second offence, and ₹50,000–₹1,00,000 and/or imprisonment up to 1 year for subsequent offences."
+    penalty_text: "Punishable under Section 36(1) of Legal Metrology Act: fine up to ₹25,000 (1st offence), up to ₹50,000 (2nd offence), and ₹50,000–₹1,00,000 or imprisonment up to 1 year for subsequent offences."
 
   - id: common_name
     label: "Common / generic name of the commodity"
@@ -188,12 +187,24 @@ rules:
     mandatory: true
     patterns:
       - '(?i)[a-z]{3,}'
-    hint: "The generic name of the product (e.g. 'Refined Sunflower Oil') must appear on the label."
+    hint: "Rule 6(1)(b): Generic or common name of the commodity must be prominently declared."
     legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(b)"
-    penalty_text: "Contravention punishable under Section 36(1) of the Legal Metrology Act, 2009."
+    penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
+
+  - id: country_of_origin
+    label: "Country of origin / assembly (Rule 6(1)(aa))"
+    category: mandatory_declaration
+    severity: minor
+    mandatory: false
+    patterns:
+      - '(?i)country\s+of\s+origin'
+      - '(?i)\bmade\s+in\s+[a-z]+'
+    hint: "Rule 6(1)(aa): Name of the country of origin, manufacture, or assembly must be declared for imported goods."
+    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(1)(aa) (inserted via G.S.R. 629(E))"
+    penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
 
   - id: net_quantity
-    label: "Net quantity in standard metric units"
+    label: "Net quantity in standard metric units (Rule 6(1)(c))"
     category: mandatory_declaration
     severity: major
     mandatory: true
@@ -202,12 +213,12 @@ rules:
       - '(?i)\b\d+(?:\.\d+)?\s*(?:g|gm|gms|kg|ml|l|litre|liters?|mg|pcs|pieces|n|units?)\b'
     context_patterns:
       - '(?i)\b\d+(?:\.\d+)?\s*(?:g|gm|gms|kg|ml|l|litre|liters?|mg|pcs|pieces|n)\b'
-    hint: "Must show 'Net Wt./Net Qty.' with a number and standard metric unit (g, kg, ml, l, pcs, etc.)."
-    legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(c), Rule 13"
-    penalty_text: "Errors or omissions in net-quantity declaration are punishable under Section 36(2): fine ₹10,000–₹50,000 for first offence, and up to ₹1,00,000 and/or imprisonment up to 1 year for subsequent offences."
+    hint: "Rule 6(1)(c) read with Rule 13: Must declare net quantity in standard metric units or integer count."
+    legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(c) & Rule 13"
+    penalty_text: "Errors or short-quantity punishable under Section 36(2): fine ₹10,000–₹50,000 (1st offence), up to ₹1,00,000 and/or imprisonment up to 1 year for subsequent offences."
 
   - id: mfg_date
-    label: "Month and year of manufacture / packing / import"
+    label: "Month and year of manufacture (Rule 6(1)(d))"
     category: mandatory_declaration
     severity: major
     mandatory: true
@@ -219,89 +230,12 @@ rules:
     value_patterns:
       - '\b(0[1-9]|1[0-2])\s*[\/\-\.]\s*(19|20)\d{2}\b'
       - '(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(19|20)\d{2}\b'
-    hint: "Must show month & year of manufacture/packing, e.g. 'Mfg Date: 03/2026' or 'MAR 2026'."
-    legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(e)"
-    penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
-
-  - id: mrp
-    label: "Maximum Retail Price (MRP), inclusive of all taxes"
-    category: mandatory_declaration
-    severity: major
-    mandatory: true
-    patterns:
-      - '(?i)\bm\.?\s*r\.?\s*p\.?\b'
-      - '(?i)max(?:imum)?\s*retail\s*price'
-    context_patterns:
-      - '(?i)(?:rs\.?|inr|₹|rupees)\s*\d[\d,]*(?:\.\d+)?'
-      - '(?i)\d[\d,]*(?:\.\d+)?\s*(?:rs\.?|inr|₹)'
-    hint: "Must show 'MRP' or 'Maximum Retail Price' with a currency amount and 'inclusive of all taxes'."
+    hint: "Rule 6(1)(d): Month and year of manufacture or pre-packing must be stated."
     legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(d)"
     penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
 
-  - id: inclusive_of_taxes
-    label: "'Inclusive of all taxes' qualifier on MRP"
-    category: mandatory_declaration
-    severity: minor
-    mandatory: true
-    patterns:
-      - '(?i)inclusive\s+of\s+all\s+taxes'
-      - '(?i)incl\.?\s*(?:of\s*)?(?:all\s*)?tax(?:es)?'
-    hint: "MRP should be qualified as inclusive of all taxes."
-    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(1)(d)"
-    penalty_text: "Treated as part of the MRP declaration under Section 36(1)."
-
-  - id: unit_sale_price
-    label: "Unit Sale Price (USP) for multi-unit or bulk items"
-    category: mandatory_declaration
-    severity: major
-    mandatory: true
-    patterns:
-      - '(?i)\b(?:usp|unit\s+sale\s+price)\b'
-      - '(?i)(?:rs\.?|inr|₹)\s*\/\s*(?:g|kg|ml|l|litre|piece|unit|item)\b'
-    hint: "Rule 6(1)(g): Unit Sale Price must be declared (e.g. '₹0.15 / g' or '₹150 / kg') for packages > 1kg/L or multi-packs."
-    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(1)(g)"
-    penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
-
-  - id: mrp_sticker_tampering
-    label: "Rule 18(2) MRP sticker overlay / tampering check"
-    category: mandatory_declaration
-    severity: major
-    mandatory: true
-    patterns:
-      - '(?i)\bmrp\b'
-    hint: "Rule 18(2): No person shall alter or mask the MRP printed by the manufacturer using a sticker overlay."
-    legal_section: "Packaged Commodities Rules, 2011 — Rule 18(2)"
-    penalty_text: "Contravention of Rule 18(2) is punishable under Section 36(1): fine up to ₹25,000 for first offence, up to ₹50,000 for second offence."
-
-  - id: customer_care
-    label: "Consumer/customer care details (Phone, Email, Address)"
-    category: mandatory_declaration
-    severity: major
-    mandatory: true
-    patterns:
-      - '(?i)\bcustomer\s*care\b'
-      - '(?i)\bconsumer\s*care\b'
-      - '(?i)\bfor\s*(?:any\s*)?(?:complaints?|queries|feedback)\b'
-      - '\b\d{10}\b'
-      - '(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}'
-    hint: "Must show a designated name/office, address, telephone number, and email for complaints."
-    legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(f)"
-    penalty_text: "Contravention punishable under Section 36(1) of the Legal Metrology Act, 2009."
-
-  - id: country_of_origin
-    label: "Country of origin (imported goods only)"
-    category: mandatory_declaration
-    severity: minor
-    mandatory: false
-    patterns:
-      - '(?i)country\s+of\s+origin'
-      - '(?i)\bmade\s+in\s+[a-z]+'
-    hint: "Only required for imported goods — flagged for review, not auto-failed."
-    legal_section: "Legal Metrology Act, 2009 — Section 18(1)"
-    penalty_text: "Only enforceable against imported goods; falls under Section 36(1)."
-
   - id: best_before
-    label: "Best before / Use by date (perishables)"
+    label: "Best before / Use by date (Rule 6(1)(d) Proviso)"
     category: mandatory_declaration
     severity: minor
     mandatory: false
@@ -314,9 +248,85 @@ rules:
       - '\b(0[1-9]|[12]\d|3[01])\s*[\/\-\.]\s*(0[1-9]|1[0-2])\s*[\/\-\.]\s*(19|20)\d{2}\b'
       - '\b(0[1-9]|1[0-2])\s*[\/\-\.]\s*(19|20)\d{2}\b'
       - '(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(19|20)\d{2}\b'
-    hint: "Required for food and perishable commodities under Rule 6(1)(d) proviso."
-    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(1)(d) proviso; FSS Regulations, 2011"
-    penalty_text: "Contravention falls under Section 36(1) and relevant food safety regulations."
+    hint: "Rule 6(1)(d) proviso read with FSS Regulations: Required for food and perishable commodities."
+    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(1)(d) proviso; FSS (Labelling and Display) Regulations, 2020 — Regulation 5(4)"
+    penalty_text: "Punishable under Section 36(1) of Legal Metrology Act and relevant FSS Act provisions."
+
+  - id: mrp
+    label: "Maximum Retail Price (MRP), inclusive of all taxes (Rule 6(1)(e))"
+    category: mandatory_declaration
+    severity: major
+    mandatory: true
+    patterns:
+      - '(?i)\bm\.?\s*r\.?\s*p\.?\b'
+      - '(?i)max(?:imum)?\s*retail\s*price'
+    context_patterns:
+      - '(?i)(?:rs\.?|inr|₹|rupees)\s*\d[\d,]*(?:\.\d+)?'
+      - '(?i)\d[\d,]*(?:\.\d+)?\s*(?:rs\.?|inr|₹)'
+    hint: "Rule 6(1)(e): Maximum Retail Price must be declared in format 'MRP Rs. / ₹ ... incl. of all taxes'."
+    legal_section: "Legal Metrology Act, 2009 — Section 18(1); Packaged Commodities Rules, 2011 — Rule 6(1)(e)"
+    penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
+
+  - id: inclusive_of_taxes
+    label: "'Inclusive of all taxes' qualifier on MRP"
+    category: mandatory_declaration
+    severity: minor
+    mandatory: true
+    patterns:
+      - '(?i)inclusive\s+of\s+all\s+taxes'
+      - '(?i)incl\.?\s*(?:of\s*)?(?:all\s*)?tax(?:es)?'
+    hint: "Rule 6(1)(e): MRP declaration must explicitly state 'inclusive of all taxes' or 'incl. of all taxes'."
+    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(1)(e)"
+    penalty_text: "Treated as part of non-compliant MRP declaration under Section 36(1)."
+
+  - id: customer_care
+    label: "Consumer care details (Rule 6(2))"
+    category: mandatory_declaration
+    severity: major
+    mandatory: true
+    patterns:
+      - '(?i)\bcustomer\s*care\b'
+      - '(?i)\bconsumer\s*care\b'
+      - '(?i)\bfor\s*(?:any\s*)?(?:complaints?|queries|feedback)\b'
+      - '\b\d{10}\b'
+      - '(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}'
+    hint: "Rule 6(2): Must bear name, address, phone number, and email of the contact person/office for complaints."
+    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(2)"
+    penalty_text: "Contravention of Rule 6(2) is punishable under Section 36(1) of the Legal Metrology Act, 2009."
+
+  - id: unit_sale_price
+    label: "Unit Sale Price (USP) (Rule 6(11))"
+    category: mandatory_declaration
+    severity: major
+    mandatory: true
+    patterns:
+      - '(?i)\b(?:usp|unit\s+sale\s+price)\b'
+      - '(?i)(?:rs\.?|inr|₹)\s*\/\s*(?:g|kg|ml|l|litre|piece|unit|item)\b'
+    hint: "Rule 6(11): Must declare Unit Sale Price (per g/ml for <1kg/L, per kg/L for >1kg/L, or per unit) rounded to 2 decimals."
+    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(11) (inserted by G.S.R. 779(E) & substituted by G.S.R. 226(E))"
+    penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
+
+  - id: mrp_sticker_tampering
+    label: "Sticker alteration / MRP obliteration check (Rule 6(3) & 18(5))"
+    category: mandatory_declaration
+    severity: major
+    mandatory: true
+    patterns:
+      - '(?i)\bmrp\b'
+    hint: "Rule 6(3) prohibits stickers altering declarations; Rule 18(5) strictly bans altering or obliterating the manufacturer's printed MRP."
+    legal_section: "Packaged Commodities Rules, 2011 — Rule 6(3) & Rule 18(5)"
+    penalty_text: "Punishable under Section 36(1) of the Legal Metrology Act, 2009."
+
+  - id: numeral_aspect_ratio
+    label: "Letter & numeral aspect ratio (Width >= 1/3 Height) (Rule 7(3))"
+    category: readability
+    severity: minor
+    mandatory: false
+    patterns:
+      - '(?i)\bnet\s*(?:wt|qty|weight|quantity)\b'
+    hint: "Rule 7(3): The width of letters/numerals shall not be less than 1/3 of height (exempting numeral '1' and letters 'i', 'I', 'l')."
+    legal_section: "Packaged Commodities Rules, 2011 — Rule 7(3)"
+    penalty_text: "Non-compliant typography violates Rule 7(3), punishable under Section 36(1) read with Rule 32."
 
   - id: fssai_license
     label: "FSSAI license/registration number (food items only)"
@@ -331,7 +341,7 @@ rules:
       - '\b\d{14}\b'
     hint: "Food items must display 'FSSAI Lic. No.' followed by 14-digit registration number."
     legal_section: "Food Safety and Standards (Packaging and Labelling) Regulations, 2011"
-    penalty_text: "Misbranded/sub-standard food penalties under FSS Act, 2006 (Sections 51–53)."
+    penalty_text: "Punishable under FSS Act, 2006 (Sections 51–53) for misbranding."
 
   - id: ingredients_list
     label: "List of ingredients (multi-ingredient food items)"
@@ -400,14 +410,3 @@ rules:
     hint: "Apparel and textile articles must declare fibre composition on the label."
     legal_section: "Regulation on labelling and marking of textiles, apparel and made-up articles"
     penalty_text: "Enforceable under Legal Metrology misbranding provisions."
-
-  - id: numeral_aspect_ratio
-    label: "Rule 8 letter & numeral aspect ratio (Width >= 1/3 Height)"
-    category: readability
-    severity: minor
-    mandatory: false
-    patterns:
-      - '(?i)\bnet\s*(?:wt|qty|weight|quantity)\b'
-    hint: "Rule 8: Letters and numerals in declarations must have a width of at least one-third of their height."
-    legal_section: "Packaged Commodities Rules, 2011 — Rule 8"
-    penalty_text: "Non-compliant typography violates Rule 8, punishable under Section 36(1)."
